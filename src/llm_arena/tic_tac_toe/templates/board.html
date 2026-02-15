@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tic Tac Toe Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Poppins", sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 40px 20px;
+      }
+
+      .container {
+        margin: 0 auto;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 3.5rem;
+        margin-bottom: 40px;
+        color: white;
+        font-weight: bold;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .player-info {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 30px;
+        margin-bottom: 20px;
+      }
+
+      .thinking-status {
+        text-align: center;
+        color: white;
+        font-size: 1.1rem;
+        font-weight: 500;
+        margin-bottom: 30px;
+        display: inline-block;
+        margin-left: auto;
+        margin-right: auto;
+        width: fit-content;
+        margin-top: 30px;
+      }
+
+      .loading-dots span {
+        animation: blink 1.4s infinite;
+        animation-fill-mode: both;
+      }
+
+      .loading-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+
+      .loading-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes blink {
+        0%,
+        80%,
+        100% {
+          opacity: 0;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+
+      .player-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: white;
+        font-size: 1.3rem;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.15);
+        padding: 12px 24px;
+        border-radius: 30px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .status-indicator.active {
+        background: #4ade80;
+        animation: pulse 2s infinite;
+        box-shadow:
+          0 0 15px #4ade80,
+          0 0 30px #4ade80;
+      }
+
+      .status-indicator {
+        background: rgba(255, 255, 255, 0.3);
+        box-shadow: none;
+        animation: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.7;
+          transform: scale(1.15);
+        }
+      }
+
+      .board-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-top: 20px;
+      }
+
+      .board-section {
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        width: 350px;
+      }
+
+      .game-board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+      }
+
+      .cell {
+        aspect-ratio: 1;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border: 3px solid #667eea;
+        border-radius: 15px;
+        font-size: 3.5rem;
+        font-weight: bold;
+        cursor: default;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .cell.x {
+        color: #667eea;
+      }
+
+      .cell.o {
+        color: #f5576c;
+      }
+
+      .button-container {
+        text-align: center;
+        margin-top: 30px;
+      }
+
+      .start-button {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        font-size: 1.1rem;
+        font-weight: 600;
+        padding: 12px 40px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-radius: 30px;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+      }
+
+      .start-button:hover {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Tic Tac Toe</h1>
+
+      <div class="player-info">
+        <div class="player-label">
+          <span class="status-indicator" id="x-indicator"></span>
+          <span>Player: X ({{ opponent1 }})</span>
+        </div>
+        <div class="player-label">
+          <span class="status-indicator" id="o-indicator"></span>
+          <span>Player: O ({{ opponent2 }})</span>
+        </div>
+      </div>
+
+      <div style="text-align: center">
+        <div class="thinking-status" style="visibility: hidden">
+          <span class="current-player-name"></span
+          ><span class="loading-dots"
+            ><span>.</span><span>.</span><span>.</span></span
+          >
+        </div>
+      </div>
+
+      <div class="board-container">
+        <div class="board-section">
+          <div class="game-board">
+            <div class="cell" id="cell-0"></div>
+            <div class="cell" id="cell-1"></div>
+            <div class="cell" id="cell-2"></div>
+            <div class="cell" id="cell-3"></div>
+            <div class="cell" id="cell-4"></div>
+            <div class="cell" id="cell-5"></div>
+            <div class="cell" id="cell-6"></div>
+            <div class="cell" id="cell-7"></div>
+            <div class="cell" id="cell-8"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="button-container">
+        <button class="start-button">Start Game</button>
+      </div>
+    </div>
+
+    <script>
+      // Access Jinja2 variables in JavaScript
+      const opponent1 = "{{ opponent1 }}";
+      const opponent2 = "{{ opponent2 }}";
+
+      const xIndicator = document.getElementById("x-indicator");
+      const oIndicator = document.getElementById("o-indicator");
+
+      let currentPlayer = "X";
+
+      const startButton = document.querySelector(".start-button");
+      const currentPlayerName = document.querySelector(".current-player-name");
+      const thinkingStatus = document.querySelector(".thinking-status");
+
+      const currentBoardState = ["", "", "", "", "", "", "", "", ""];
+
+      const activeAndInactiveModel = () => {
+        if (currentPlayer === "X") {
+          return {
+            activeModel: opponent1,
+            inactiveModel: opponent2,
+          };
+        } else {
+          return {
+            activeModel: opponent2,
+            inactiveModel: opponent1,
+          };
+        }
+      };
+
+      const validateMove = (move) => {
+        if (move < 0 || move > 8) {
+          return false;
+        }
+
+        if (currentBoardState[move] !== "") {
+          return false;
+        }
+
+        return true;
+      };
+
+      const endGame = (message) => {
+        xIndicator.classList.remove("active");
+        oIndicator.classList.remove("active");
+        thinkingStatus.innerHTML = message;
+        thinkingStatus.style.visibility = "visible";
+      };
+
+      const isCurrentPlayerWinner = () => {
+        const winningCombinations = [
+          [0, 1, 2],
+          [3, 4, 5],
+          [6, 7, 8],
+          [0, 3, 6],
+          [1, 4, 7],
+          [2, 5, 8],
+          [0, 4, 8],
+          [2, 4, 6],
+        ];
+
+        return winningCombinations.some((combination) => {
+          return combination.every(
+            (index) => currentBoardState[index] === currentPlayer,
+          );
+        });
+      };
+
+      const updateBoard = (move) => {
+        currentBoardState[move] = currentPlayer;
+
+        const cell = document.getElementById(`cell-${move}`);
+        cell.textContent = currentPlayer;
+        cell.classList.add(currentPlayer.toLowerCase());
+
+        const isWinner = isCurrentPlayerWinner();
+
+        if (isWinner) {
+          const { activeModel, inactiveModel } = activeAndInactiveModel();
+          endGame(
+            `Congratulations! Player ${currentPlayer} (${activeModel}) wins! 🏆🏆🏆<br/>Player ${currentPlayer} (${inactiveModel}) better luck next time! 😂😂😂`,
+          );
+          return;
+        }
+
+        const isGameOver = currentBoardState.every((cell) => cell !== "");
+
+        if (isGameOver) {
+          endGame("Game Over! It's a tie. 🫡🫡🫡");
+          return;
+        }
+
+        // Switch player
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+
+        makeMove();
+      };
+
+      const makeMove = () => {
+        const { activeModel } = activeAndInactiveModel();
+        currentPlayerName.textContent = `Player ${currentPlayer}(${activeModel})  is thinking`;
+        thinkingStatus.style.visibility = "visible";
+
+        if (currentPlayer === "X") {
+          xIndicator.classList.add("active");
+          oIndicator.classList.remove("active");
+        } else {
+          oIndicator.classList.add("active");
+          xIndicator.classList.remove("active");
+        }
+
+        fetch("/tic-tac-toe/make_move", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            board_state: currentBoardState,
+            current_player: currentPlayer,
+            opponent_player: currentPlayer === "X" ? "O" : "X",
+            model: activeModel,
+          }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            const move = data.move;
+            const isMoveValid = validateMove(move);
+
+            if (!isMoveValid) {
+              const { activeModel, inactiveModel } = activeAndInactiveModel();
+              const text = `Invalid move received from ${activeModel} as ${move}. 🤦‍♀️🤦‍♀️🤦‍♀️<br/>${inactiveModel} wins by default! 🏆🏆🏆`;
+              endGame(text);
+              return;
+            }
+
+            updateBoard(move);
+          })
+          .catch((error) => {
+            endGame(
+              `Oops! An error occurred while making a move: ${error.message}. 🤯🤯🤯<br/>Player ${currentPlayer} loses by default!`,
+            );
+          });
+      };
+
+      const startGame = () => {
+        makeMove();
+      };
+
+      const stopGame = () => {
+        thinkingStatus.style.visibility = "hidden";
+      };
+
+      startButton.addEventListener("click", () => {
+        const buttonText = startButton.textContent;
+
+        if (buttonText === "Start Game") {
+          startGame();
+          startButton.textContent = "Reset Game";
+        } else {
+          stopGame();
+          globalThis.location.href = "/tic-tac-toe";
+        }
+      });
+    </script>
+  </body>
+</html>
